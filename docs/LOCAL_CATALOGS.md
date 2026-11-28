@@ -149,3 +149,8 @@ are original factual identifiers, not an externally downloaded dataset. IMDb,
 community and shop links do not confer content or artwork rights. Empty datasets
 have no third-party source. Do not publish unverified artwork or scrape provider
 availability catalogs. Review the existing cover permission warning above.
+
+## Netflix availability
+
+See [regional snapshot readiness](NETFLIX_SNAPSHOT.md). No approved real
+availability snapshot is shipped.
