@@ -84,3 +84,68 @@ records per page; the core page API rejects page sizes outside 1–50.
 Missing or invalid optional datasets are isolated from valid catalogs and
 manual archive entry. Old datasets remain searchable; there is no automatic
 network refresh. Search never reads or writes personal history.
+
+## Validation and portability
+
+Version 1 retains unknown catalog, record and provenance extension fields when
+parsed and serialized. Known outbound link attributes must be HTTP(S) URLs
+without embedded credentials; malformed records report the field and reason.
+Catalogs are not included in personal backups. An explicit add copies the
+selected record's metadata into an independent archive item; future catalog
+changes cannot rewrite that item.
+
+## Horror and 2026 expansion
+
+The November 27 expansion appends 151 manually curated horror titles and 136 titles from the public 2026 release calendar at
+https://www.firstshowing.net/schedule2026/. Only factual title/year references
+are included, not descriptions, ratings or posters. IMDb links lead to title
+search results, not verified individual IMDb title IDs. Calendar entries use
+2026 as the release-calendar year, which can differ from a festival premiere
+or original production year. A passed calendar date is not confirmation of
+an actual release; December entries are explicitly marked scheduled. This is
+an initial non-exhaustive selection, not a complete global film census.
+
+## 1998–2025 film expansion
+
+An additional 1128 manually curated films cover every year from 1998
+through 2025. Title and year are factual references, not individually verified
+against a source database. IMDb search URLs are outbound references only;
+no IMDb datasets, artwork, ratings or descriptions were imported. The selection
+is not a complete worldwide census. Existing catalog records remain intact.
+
+## Reproducible generation and refresh
+
+Run with Node 22.22.1 and the repository dependencies installed:
+
+```sh
+npm run catalog:generate -- data/catalog-sources/manifest.json /tmp/opt-catalogs
+```
+
+The checked-in manifest reads the shipped seeds. The output directory is
+explicit and independent of user data; review the generated files before
+committing anything. The command never runs as part of the app build and
+never downloads data. Identical inputs produce identical JSON bytes.
+
+To add an approved source, copy the manifest into a working directory (or
+edit it on a branch), keep the seed paths relative to that manifest, set an
+explicit `generatedAt` timestamp, and append a source entry with
+`format: "curated-rows-v1"`, `path`, `source` (name and URL when applicable),
+`license` and `importedAt`. The file is a JSON array of rows with stable
+explicit slug IDs, title, category, optional year, genres, aliases and string
+attributes. Title and list text are trimmed; aliases remain searchable in
+attributes. Unsupported formats and malformed rows fail with diagnostics.
+Records are appended in source order; duplicate IDs and changes to existing
+output seed records are rejected. No automatic deduplication or ID rewriting
+is performed. Source attribution is mandatory, not evidence of permission.
+
+Before release, confirm redistribution and commercial-use rights per source
+and artwork asset, retain attribution and source URLs where applicable, review
+changes against protected seed records, run the generator twice and compare
+outputs, run `npm test` and the web build, and confirm manual entry and backup
+restore work without a catalog. The legacy Wikidata-derived factual records
+refer to https://www.wikidata.org/ and its CC0 data terms at
+https://www.wikidata.org/wiki/Wikidata:Licensing. The manually curated additions
+are original factual identifiers, not an externally downloaded dataset. IMDb,
+community and shop links do not confer content or artwork rights. Empty datasets
+have no third-party source. Do not publish unverified artwork or scrape provider
+availability catalogs. Review the existing cover permission warning above.
