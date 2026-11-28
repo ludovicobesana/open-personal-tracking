@@ -4,10 +4,13 @@ import { z } from 'zod';
 import { parseCatalog } from '../src/catalog/catalog-schema.ts';
 
 const text = z.string().trim().min(1);
-const httpsUrl = z.string().url().refine((value) => {
-  const url = new URL(value);
-  return url.protocol === 'https:' && !url.username && !url.password;
-});
+const httpsUrl = z
+  .string()
+  .url()
+  .refine((value) => {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password;
+  });
 const Snapshot = z
   .object({
     provider: z.literal('Netflix'),
@@ -91,7 +94,9 @@ function prepareSnapshot(seed, input) {
 
 const [inputPath, outputPath] = process.argv.slice(2);
 if (!inputPath || !outputPath) {
-  console.error('Usage: npm run catalog:netflix -- <snapshot.json> <review.json>');
+  console.error(
+    'Usage: npm run catalog:netflix -- <snapshot.json> <review.json>',
+  );
   process.exitCode = 1;
 } else {
   try {
