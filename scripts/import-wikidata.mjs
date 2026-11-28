@@ -31,7 +31,8 @@ function normalize(value) {
 }
 
 function imdbId(record) {
-  return record.attributes?.imdbUrl?.match(/imdb\.com\/title\/(tt\d+)/)?.[1];
+  const pattern = /imdb\.com\/title\/(tt\d+)/;
+  return record.attributes?.imdbUrl?.match(pattern)?.[1];
 }
 
 function compare(a, b) {
@@ -54,10 +55,8 @@ export function appendWikidata(seed, raw, namespace, importedAt) {
       throw new Error('Invalid Wikidata entity or title');
     }
     const year = row.year ? Number(row.year.value) : undefined;
-    if (
-      year !== undefined &&
-      (!Number.isInteger(year) || year < 1 || year > 3000)
-    ) {
+    const invalidYear = !Number.isInteger(year) || year < 1 || year > 3000;
+    if (year !== undefined && invalidYear) {
       throw new Error(`Invalid year for ${qid}`);
     }
     const existing = groups.get(qid) ?? {
@@ -81,9 +80,8 @@ export function appendWikidata(seed, raw, namespace, importedAt) {
     groups.set(qid, existing);
   }
   const ids = new Set(seed.records.map((record) => record.id));
-  const knownTitles = new Set(
-    seed.records.map((record) => normalize(record.title)),
-  );
+  const titles = seed.records.map((record) => normalize(record.title));
+  const knownTitles = new Set(titles);
   const knownImdb = new Set(seed.records.map(imdbId).filter(Boolean));
   const entityIds = seed.records.map((record) => record.attributes?.wikidataId);
   const knownEntities = new Set(entityIds.filter(Boolean));
@@ -136,7 +134,8 @@ export function appendWikidata(seed, raw, namespace, importedAt) {
   return { catalog: next, added: additions.length };
 }
 
-const [namespace, inputPath, outputDirectory, importedAt] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const [namespace, inputPath, outputDirectory, importedAt] = args;
 if (!categories[namespace] || !inputPath || !outputDirectory || !importedAt) {
   console.error(
     'Usage: npm run catalog:wikidata -- <film|series|books> <sparql.json> <new-output-directory> <ISO timestamp>',
@@ -144,9 +143,8 @@ if (!categories[namespace] || !inputPath || !outputDirectory || !importedAt) {
   process.exitCode = 1;
 } else {
   try {
-    const seed = JSON.parse(
-      readFileSync(resolve('data/catalog', `${namespace}.json`), 'utf8'),
-    );
+    const seedPath = resolve('data/catalog', `${namespace}.json`);
+    const seed = JSON.parse(readFileSync(seedPath, 'utf8'));
     const raw = JSON.parse(readFileSync(inputPath, 'utf8'));
     const { catalog, added } = appendWikidata(seed, raw, namespace, importedAt);
     mkdirSync(outputDirectory, { recursive: true });
