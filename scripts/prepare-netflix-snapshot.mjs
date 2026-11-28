@@ -4,13 +4,16 @@ import { z } from 'zod';
 import { parseCatalog } from '../src/catalog/catalog-schema.ts';
 
 const text = z.string().trim().min(1);
-const httpsUrl = z
-  .string()
-  .url()
-  .refine((value) => {
+function isHttpsUrl(value) {
+  try {
     const url = new URL(value);
     return url.protocol === 'https:' && !url.username && !url.password;
-  });
+  } catch {
+    return false;
+  }
+}
+
+const httpsUrl = z.string().url().refine(isHttpsUrl);
 const Snapshot = z
   .object({
     provider: z.literal('Netflix'),
@@ -94,19 +97,18 @@ function prepareSnapshot(seed, input) {
 
 const [inputPath, outputPath] = process.argv.slice(2);
 if (!inputPath || !outputPath) {
-  console.error(
-    'Usage: npm run catalog:netflix -- <snapshot.json> <review.json>',
-  );
+  const usage = 'npm run catalog:netflix -- <snapshot.json> <review.json>';
+  console.error(`Usage: ${usage}`);
   process.exitCode = 1;
 } else {
   try {
     const seed = JSON.parse(readFileSync('data/catalog/film.json', 'utf8'));
     const input = JSON.parse(readFileSync(inputPath, 'utf8'));
     const catalog = prepareSnapshot(seed, input);
-    writeFileSync(resolve(outputPath), JSON.stringify(catalog, null, 2) + '\n', {
-      flag: 'wx',
-    });
-    console.log('Review output written; verify permission before publication.');
+    const content = JSON.stringify(catalog, null, 2) + '\n';
+    writeFileSync(resolve(outputPath), content, { flag: 'wx' });
+    console.log('Review output written.');
+    console.log('Verify permission before publication.');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
