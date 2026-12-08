@@ -3747,10 +3747,9 @@ export default function AppShellPage() {
                     />
                   </div>
                   <p className="empty-state" id="restore-format-help">
-                    Select a compatible archive JSON file. Processing happens
-                    on this device. Invalid or unsupported files leave your
-                    current data unchanged. For TV Time or IMDb exports, use
-                    the separate import controls below.
+                    Choose an archive JSON file. It is processed locally.
+                    Invalid files leave your archive unchanged. Use the separate
+                    import controls for TV Time and IMDb exports.
                   </p>
                   {backupStatus && (
                     <p className="empty-state" role="status">
