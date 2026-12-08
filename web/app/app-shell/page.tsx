@@ -1282,6 +1282,7 @@ export default function AppShellPage() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [query, setQuery] = useState('');
   const [libraryPage, setLibraryPage] = useState(1);
+  const [librarySort, setLibrarySort] = useState('default');
   const [historyPage, setHistoryPage] = useState(1);
   const [isViewingFullHistory, setIsViewingFullHistory] = useState(false);
   const [searchSubmission, setSearchSubmission] = useState(0);
@@ -2090,11 +2091,34 @@ export default function AppShellPage() {
 
   const visibleItems = useMemo(() => {
     if (!archive) return [];
-    return filterItems(archive.items, {
+    const matches = filterItems(archive.items, {
       category: activeCategory === 'all' ? undefined : [activeCategory],
       query,
-    }).map((item) => toTrackedItem(item, preferences.placeholderCovers));
-  }, [activeCategory, archive, preferences.placeholderCovers, query]);
+    });
+    const ordered = [...matches];
+    if (librarySort === 'title') {
+      ordered.sort(
+        (left, right) =>
+          left.title.localeCompare(right.title) ||
+          left.id.localeCompare(right.id),
+      );
+    } else if (librarySort === 'updated') {
+      ordered.sort(
+        (left, right) =>
+          Date.parse(right.updatedAt) - Date.parse(left.updatedAt) ||
+          left.id.localeCompare(right.id),
+      );
+    }
+    return ordered.map((item) =>
+      toTrackedItem(item, preferences.placeholderCovers),
+    );
+  }, [
+    activeCategory,
+    archive,
+    preferences.placeholderCovers,
+    query,
+    librarySort,
+  ]);
 
   const continuingItems = visibleItems.filter(
     (item) => item.status === 'progress',
@@ -2697,6 +2721,22 @@ export default function AppShellPage() {
                         ),
                       )}
                     </div>
+
+                    <label className="field-label">
+                      Sort
+                      <select
+                        className="setting-select"
+                        value={librarySort}
+                        onChange={(event) => {
+                          setLibrarySort(event.target.value);
+                          setLibraryPage(1);
+                        }}
+                      >
+                        <option value="default">Default order</option>
+                        <option value="title">Title A–Z</option>
+                        <option value="updated">Recently updated</option>
+                      </select>
+                    </label>
 
                     {visibleItems.length > 0 && libraryPageCount > 1 && (
                       <LibraryPagination
