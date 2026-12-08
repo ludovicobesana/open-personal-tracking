@@ -3581,8 +3581,10 @@ export default function AppShellPage() {
                       <span className="eyebrow">Export</span>
                       <h2>Share your archive</h2>
                       <p>
-                        Keep everything in a durable, readable format you own.
+                        Download your complete archive as a local JSON file.
                       </p>
+                      <p>Keep this private backup somewhere you control.</p>
+                      <p>No upload is required.</p>
                     </div>
                     <button
                       className="primary-btn"
