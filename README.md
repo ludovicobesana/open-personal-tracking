@@ -113,6 +113,8 @@ Series are tracked at episode level. A season is complete only when every episod
 
 ## Getting started
 
+New users: see the [first-run guide](docs/FIRST_RUN.md) for local tracking and backup recovery.
+
 The repository currently contains two local development surfaces:
 
 - **Core domain package**: archive model, validation, migrations, and tests.
