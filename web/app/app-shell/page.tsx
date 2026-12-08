@@ -2690,6 +2690,7 @@ export default function AppShellPage() {
                             key={category}
                             type="button"
                             className={`filter-chip ${activeCategory === category ? 'is-selected' : ''}`}
+                            aria-pressed={activeCategory === category}
                             onClick={() => updateLibraryCategory(category)}
                           >
                             {category === 'all' ? 'All' : category}
