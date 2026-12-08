@@ -2111,6 +2111,17 @@ export default function AppShellPage() {
   );
 
   const upNextItems = continuingItems.slice(0, LIBRARY_PAGE_SIZE);
+  const recentItems = useMemo(
+    () =>
+      [...(archive?.items ?? [])]
+        .sort(
+          (left, right) =>
+            Date.parse(right.updatedAt) - Date.parse(left.updatedAt) ||
+            left.id.localeCompare(right.id),
+        )
+        .slice(0, 5),
+    [archive],
+  );
   const timeline = archive ? getHistoryTimeline(archive.history) : [];
   const historyPageCount = getPageCount(timeline.length, HISTORY_PAGE_SIZE);
   const currentHistoryPage = clampPage(
@@ -2771,6 +2782,26 @@ export default function AppShellPage() {
                     ))}
                   </HorizontalCardRow>
                 </div>
+
+                <section className="setting-card" aria-label="Recently updated">
+                  <h3>Recently updated</h3>
+                  {recentItems.length === 0 ? (
+                    <p>Your local updates will appear here.</p>
+                  ) : (
+                    <div className="panel-tools">
+                      {recentItems.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="ghost-btn"
+                          onClick={() => openItemDetails(item.id)}
+                        >
+                          {item.title}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
 
                 {items.length === 0 && !query.trim() ? (
                   <div className="empty-state">
