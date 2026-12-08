@@ -2,6 +2,26 @@
 
 The roadmap is directional, not a promise of delivery dates.
 
+## Roadmap maintenance
+
+This file is the canonical directional roadmap. Entries are candidate work
+unless explicitly identified as shipped. Review updates in the same PR as
+completed work or a changed milestone; link scoped issues and the relevant
+RFC when the data format, portability or network boundary changes.
+
+The current main branch contains browser-local archives, JSON export and
+restore, Chromium recovery coverage, optional local catalog discovery,
+and TV Time and IMDb import previews. See [testing](TESTING.md),
+[archive persistence](docs/rfcs/0001-browser-local-archive-persistence.md),
+[backup restore](docs/rfcs/0002-local-backup-restore.md), and
+[local catalogs](docs/LOCAL_CATALOGS.md).
+
+Open work includes [backup destinations #86](https://github.com/ludovicobesana/open-personal-tracking/issues/86),
+[revision history #120](https://github.com/ludovicobesana/open-personal-tracking/issues/120),
+[import identity #111](https://github.com/ludovicobesana/open-personal-tracking/issues/111),
+and [Network alpha RFC #96](https://github.com/ludovicobesana/open-personal-tracking/issues/96).
+These are not delivery commitments.
+
 ## Milestone 0: Foundation
 
 - Repository setup
