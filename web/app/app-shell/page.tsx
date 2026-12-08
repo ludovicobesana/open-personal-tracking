@@ -4325,27 +4325,35 @@ export default function AppShellPage() {
                       is marked complete.
                     </p>
                   ) : (
-                    <input
-                      aria-label={
-                        selectedPageTarget
-                          ? 'Adjust current page'
-                          : 'Adjust progress percentage'
-                      }
-                      className="progress-slider"
-                      type="range"
-                      min={0}
-                      max={selectedPageTarget ?? 100}
-                      step={1}
-                      value={selectedPageCurrent ?? selectedProgress}
-                      onChange={(event) => {
-                        const value = Number(event.target.value);
-                        handleProgressChange(
+                    <>
+                      <p className="field-help" id="detail-progress-help">
+                        {selectedPageTarget
+                          ? `Current page: 0 to ${selectedPageTarget}.`
+                          : 'Progress: 0 to 100 percent.'}
+                      </p>
+                      <input
+                        aria-describedby="detail-progress-help"
+                        aria-label={
                           selectedPageTarget
-                            ? (value / selectedPageTarget) * 100
-                            : value,
-                        );
-                      }}
-                    />
+                            ? 'Adjust current page'
+                            : 'Adjust progress percentage'
+                        }
+                        className="progress-slider"
+                        type="range"
+                        min={0}
+                        max={selectedPageTarget ?? 100}
+                        step={1}
+                        value={selectedPageCurrent ?? selectedProgress}
+                        onChange={(event) => {
+                          const value = Number(event.target.value);
+                          handleProgressChange(
+                            selectedPageTarget
+                              ? (value / selectedPageTarget) * 100
+                              : value,
+                          );
+                        }}
+                      />
+                    </>
                   )}
                   <div className="progress-values">
                     <span>{selectedProgressLabel}</span>
