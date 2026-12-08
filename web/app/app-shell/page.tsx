@@ -3501,9 +3501,9 @@ export default function AppShellPage() {
                       <span className="eyebrow">Export</span>
                       <h2>Share your archive</h2>
                       <p>
-                        Download your complete archive as a local JSON file.
-                        It contains private tracking data, so keep it somewhere
-                        you control. No upload is required.
+                        Download your complete archive as a local JSON file. Keep
+                        this private backup somewhere you control. No upload is
+                        required.
                       </p>
                     </div>
                     <button
