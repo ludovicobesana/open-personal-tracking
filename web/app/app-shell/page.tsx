@@ -2799,15 +2799,23 @@ export default function AppShellPage() {
                     </button>
                   </div>
                 ) : visibleItems.length === 0 ? (
-                  <p
-                    className="empty-state"
-                    style={{ display: 'block' }}
-                    role="status"
-                  >
-                    {query.trim()
-                      ? `No items match “${query.trim()}”.`
-                      : 'No items match your search.'}
-                  </p>
+                  <div className="empty-state">
+                    <p role="status">
+                      {query.trim()
+                        ? `No items match “${query.trim()}”.`
+                        : 'No items match your selected category.'}
+                    </p>
+                    <button
+                      type="button"
+                      className="ghost-btn"
+                      onClick={() => {
+                        updateLibraryQuery('');
+                        updateLibraryCategory('all');
+                      }}
+                    >
+                      Clear search and filters
+                    </button>
+                  </div>
                 ) : (
                   <div className="list" aria-label="Item list">
                     {GROUPS.map((group) => {
