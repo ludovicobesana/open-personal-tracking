@@ -3731,6 +3731,7 @@ export default function AppShellPage() {
                     <button
                       className="primary-btn"
                       type="button"
+                      aria-describedby="restore-format-help"
                       onClick={() => restoreInput.current?.click()}
                     >
                       Select backup
@@ -3740,14 +3741,15 @@ export default function AppShellPage() {
                       type="file"
                       accept="application/json,.json"
                       aria-label="Select an Open Personal Tracking JSON backup"
+                      aria-describedby="restore-format-help"
                       onChange={(event) => void handleRestoreBackup(event)}
                       hidden
                     />
                   </div>
-                  <p className="empty-state">
-                    Restoring replaces the current archive only after the backup
-                    passes migration and validation. Invalid or unsupported
-                    files leave your current data unchanged.
+                  <p className="empty-state" id="restore-format-help">
+                    Choose an archive JSON file. It is processed locally.
+                    Invalid files leave your archive unchanged. Use the separate
+                    import controls for TV Time and IMDb exports.
                   </p>
                   {backupStatus && (
                     <p className="empty-state" role="status">
