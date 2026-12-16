@@ -8,7 +8,16 @@
 !data/catalog/
 !data/catalog/*.json
 !web/
-!web/**
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/next-env.d.ts
+!web/next.config.mjs
+!web/.eslintrc.json
+!web/app/
+!web/app/**
+!web/public/
+!web/public/**
 web/node_modules/
 web/.next/
 **/.env

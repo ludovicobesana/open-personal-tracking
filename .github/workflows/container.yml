@@ -24,14 +24,17 @@ jobs:
         run: docker run -d --name opt-smoke -p 127.0.0.1:3000:3000 opt-smoke
       - name: Check app shell and offline asset
         run: |
-          curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/app-shell -o /tmp/opt-shell.html
+          curl --fail --retry 20 --retry-all-errors --retry-delay 2 --max-time 10 http://127.0.0.1:3000/app-shell -o /tmp/opt-shell.html
           grep -q 'open-personal-tracking' /tmp/opt-shell.html
           curl --fail http://127.0.0.1:3000/service-worker.js -o /tmp/opt-sw.js
           grep -q 'CACHE_APP_SHELL_ASSETS' /tmp/opt-sw.js
-          test "$(docker exec opt-smoke id -u)" != 0
+          uid="$(docker exec opt-smoke id -u)"
+          test "$uid" -gt 0
       - name: Container logs
         if: failure()
-        run: docker logs opt-smoke || true
+        run: |
+          docker ps -a --filter name=opt-smoke
+          docker logs opt-smoke || true
       - name: Remove container
         if: always()
         run: docker rm -f opt-smoke || true
