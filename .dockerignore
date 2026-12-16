@@ -1,0 +1,26 @@
+# Only build inputs; exclude local archives, secrets and generated files.
+**
+!package.json
+!package-lock.json
+!src/
+!src/**
+!data/
+!data/catalog/
+!data/catalog/*.json
+!web/
+!web/**
+web/node_modules/
+web/.next/
+**/.env
+**/.env.*
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.crt
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.log
+**/*.tsbuildinfo
+**/test-results/
+**/playwright-report/

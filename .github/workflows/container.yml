@@ -1,0 +1,37 @@
+name: Container smoke test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docs/SELF_HOSTING.md
+      - .github/workflows/container.yml
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build -t opt-smoke .
+      - name: Start container
+        run: docker run -d --name opt-smoke -p 127.0.0.1:3000:3000 opt-smoke
+      - name: Check app shell and offline asset
+        run: |
+          curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/app-shell -o /tmp/opt-shell.html
+          grep -q 'open-personal-tracking' /tmp/opt-shell.html
+          curl --fail http://127.0.0.1:3000/service-worker.js -o /tmp/opt-sw.js
+          grep -q 'CACHE_APP_SHELL_ASSETS' /tmp/opt-sw.js
+          test "$(docker exec opt-smoke id -u)" != 0
+      - name: Container logs
+        if: failure()
+        run: docker logs opt-smoke || true
+      - name: Remove container
+        if: always()
+        run: docker rm -f opt-smoke || true
