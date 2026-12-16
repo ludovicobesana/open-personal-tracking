@@ -2845,7 +2845,10 @@ export default function AppShellPage() {
                 </section>
 
                 {items.length === 0 && !query.trim() ? (
-                  <div className="empty-state">
+                  <section
+                    className="empty-state"
+                    aria-labelledby="empty-library-title"
+                  >
                     <svg
                       viewBox="0 0 24 24"
                       fill="none"
@@ -2856,10 +2859,10 @@ export default function AppShellPage() {
                       <rect x="4" y="3" width="16" height="18" rx="1.5" />
                       <path d="M8 8h8M8 12h8M8 16h4" />
                     </svg>
-                    <h3>Nothing tracked yet</h3>
+                    <h3 id="empty-library-title">Nothing tracked yet</h3>
                     <p>
-                      Add the first thing you&apos;re reading, watching, or
-                      playing. It stays on this device, no account needed.
+                      Your library is empty. Add a book, film, series, or game.
+                      Your tracking data stays in this browser.
                     </p>
                     <button
                       type="button"
@@ -2868,7 +2871,7 @@ export default function AppShellPage() {
                     >
                       Add your first item
                     </button>
-                  </div>
+                  </section>
                 ) : visibleItems.length === 0 ? (
                   <div className="empty-state">
                     <p role="status">
