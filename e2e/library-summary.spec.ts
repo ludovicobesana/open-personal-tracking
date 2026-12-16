@@ -22,8 +22,12 @@ test('library tracking summary shows zero ratings and omits absent ratings', asy
     await expect(drawer).not.toBeVisible();
   }
   const list = page.getByLabel('Item list');
-  const rated = list.getByRole('article').filter({ hasText: 'Rated book' });
-  const unrated = list.getByRole('article').filter({ hasText: 'Unrated book' });
+  const rated = list.getByRole('article').filter({
+    has: page.getByRole('heading', { name: 'Rated book', exact: true }),
+  });
+  const unrated = list.getByRole('article').filter({
+    has: page.getByRole('heading', { name: 'Unrated book', exact: true }),
+  });
   const ratedSummary = rated.getByRole('group', { name: 'Tracking summary' });
   const unratedSummary = unrated.getByRole('group', {
     name: 'Tracking summary',
