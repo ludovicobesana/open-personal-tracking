@@ -190,6 +190,15 @@ type TrackedItem = {
   rating?: number;
   seasons?: SeriesSeason[];
 };
+function ItemTrackingSummary({ item }: { item: TrackedItem }) {
+  return (
+    <div className="item-meta" role="group" aria-label="Tracking summary">
+      <span>{item.progressText}</span>
+      {item.rating !== undefined && <span>Rating: {item.rating} / 5</span>}
+    </div>
+  );
+}
+
 type LibraryPaginationProps = {
   ariaLabel?: string;
   className?: string;
@@ -2951,10 +2960,12 @@ export default function AppShellPage() {
                                   </span>
                                 </div>
                                 <div className="item-meta">
-                                  <span>{item.creator}</span>
-                                  <span>•</span>
+                                  {item.creator !== '—' && (
+                                    <span>{item.creator}</span>
+                                  )}
                                   <span>{item.meta}</span>
                                 </div>
+                                <ItemTrackingSummary item={item} />
                                 {item.imdbUrl && (
                                   <a
                                     className="imdb-source-link imdb-source-link--compact"
@@ -2969,28 +2980,6 @@ export default function AppShellPage() {
                               </div>
 
                               <div className="item-right">
-                                {item.progressKind === 'count' ? (
-                                  <span
-                                    className="item-progress-count"
-                                    aria-label={item.progressText}
-                                  >
-                                    {item.value}
-                                    <small>episodes</small>
-                                  </span>
-                                ) : (
-                                  <div
-                                    className="progress-ring"
-                                    style={{
-                                      ['--value' as string]:
-                                        getItemProgress(item),
-                                    }}
-                                    aria-label={item.progressText}
-                                  >
-                                    <span>
-                                      {Math.round(getItemProgress(item))}%
-                                    </span>
-                                  </div>
-                                )}
                                 <button
                                   type="button"
                                   className="mini-btn"
