@@ -1282,6 +1282,7 @@ export default function AppShellPage() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [query, setQuery] = useState('');
   const [libraryPage, setLibraryPage] = useState(1);
+  const [librarySort, setLibrarySort] = useState('default');
   const [historyPage, setHistoryPage] = useState(1);
   const [isViewingFullHistory, setIsViewingFullHistory] = useState(false);
   const [searchSubmission, setSearchSubmission] = useState(0);
@@ -2090,11 +2091,34 @@ export default function AppShellPage() {
 
   const visibleItems = useMemo(() => {
     if (!archive) return [];
-    return filterItems(archive.items, {
+    const matches = filterItems(archive.items, {
       category: activeCategory === 'all' ? undefined : [activeCategory],
       query,
-    }).map((item) => toTrackedItem(item, preferences.placeholderCovers));
-  }, [activeCategory, archive, preferences.placeholderCovers, query]);
+    });
+    const ordered = [...matches];
+    if (librarySort === 'title') {
+      ordered.sort(
+        (left, right) =>
+          left.title.localeCompare(right.title) ||
+          left.id.localeCompare(right.id),
+      );
+    } else if (librarySort === 'updated') {
+      ordered.sort(
+        (left, right) =>
+          Date.parse(right.updatedAt) - Date.parse(left.updatedAt) ||
+          left.id.localeCompare(right.id),
+      );
+    }
+    return ordered.map((item) =>
+      toTrackedItem(item, preferences.placeholderCovers),
+    );
+  }, [
+    activeCategory,
+    archive,
+    preferences.placeholderCovers,
+    query,
+    librarySort,
+  ]);
 
   const continuingItems = visibleItems.filter(
     (item) => item.status === 'progress',
@@ -2111,6 +2135,17 @@ export default function AppShellPage() {
   );
 
   const upNextItems = continuingItems.slice(0, LIBRARY_PAGE_SIZE);
+  const recentItems = useMemo(
+    () =>
+      [...(archive?.items ?? [])]
+        .sort(
+          (left, right) =>
+            Date.parse(right.updatedAt) - Date.parse(left.updatedAt) ||
+            left.id.localeCompare(right.id),
+        )
+        .slice(0, 5),
+    [archive],
+  );
   const timeline = archive ? getHistoryTimeline(archive.history) : [];
   const historyPageCount = getPageCount(timeline.length, HISTORY_PAGE_SIZE);
   const currentHistoryPage = clampPage(
@@ -2690,6 +2725,7 @@ export default function AppShellPage() {
                             key={category}
                             type="button"
                             className={`filter-chip ${activeCategory === category ? 'is-selected' : ''}`}
+                            aria-pressed={activeCategory === category}
                             onClick={() => updateLibraryCategory(category)}
                           >
                             {category === 'all' ? 'All' : category}
@@ -2697,6 +2733,22 @@ export default function AppShellPage() {
                         ),
                       )}
                     </div>
+
+                    <label className="field-label">
+                      Sort
+                      <select
+                        className="setting-select"
+                        value={librarySort}
+                        onChange={(event) => {
+                          setLibrarySort(event.target.value);
+                          setLibraryPage(1);
+                        }}
+                      >
+                        <option value="default">Default order</option>
+                        <option value="title">Title A–Z</option>
+                        <option value="updated">Recently updated</option>
+                      </select>
+                    </label>
 
                     {visibleItems.length > 0 && libraryPageCount > 1 && (
                       <LibraryPagination
@@ -2772,6 +2824,26 @@ export default function AppShellPage() {
                   </HorizontalCardRow>
                 </div>
 
+                <section className="setting-card" aria-label="Recently updated">
+                  <h3>Recently updated</h3>
+                  {recentItems.length === 0 ? (
+                    <p>Your local updates will appear here.</p>
+                  ) : (
+                    <div className="panel-tools">
+                      {recentItems.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="ghost-btn"
+                          onClick={() => openItemDetails(item.id)}
+                        >
+                          {item.title}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
                 {items.length === 0 && !query.trim() ? (
                   <div className="empty-state">
                     <svg
@@ -2798,15 +2870,23 @@ export default function AppShellPage() {
                     </button>
                   </div>
                 ) : visibleItems.length === 0 ? (
-                  <p
-                    className="empty-state"
-                    style={{ display: 'block' }}
-                    role="status"
-                  >
-                    {query.trim()
-                      ? `No items match “${query.trim()}”.`
-                      : 'No items match your search.'}
-                  </p>
+                  <div className="empty-state">
+                    <p role="status">
+                      {query.trim()
+                        ? `No items match “${query.trim()}”.`
+                        : 'No items match your selected category.'}
+                    </p>
+                    <button
+                      type="button"
+                      className="ghost-btn"
+                      onClick={() => {
+                        updateLibraryQuery('');
+                        updateLibraryCategory('all');
+                      }}
+                    >
+                      Clear search and filters
+                    </button>
+                  </div>
                 ) : (
                   <div className="list" aria-label="Item list">
                     {GROUPS.map((group) => {
@@ -3501,8 +3581,10 @@ export default function AppShellPage() {
                       <span className="eyebrow">Export</span>
                       <h2>Share your archive</h2>
                       <p>
-                        Keep everything in a durable, readable format you own.
+                        Download your complete archive as a local JSON file.
                       </p>
+                      <p>Keep this private backup somewhere you control.</p>
+                      <p>No upload is required.</p>
                     </div>
                     <button
                       className="primary-btn"
@@ -3731,6 +3813,7 @@ export default function AppShellPage() {
                     <button
                       className="primary-btn"
                       type="button"
+                      aria-describedby="restore-format-help"
                       onClick={() => restoreInput.current?.click()}
                     >
                       Select backup
@@ -3740,14 +3823,15 @@ export default function AppShellPage() {
                       type="file"
                       accept="application/json,.json"
                       aria-label="Select an Open Personal Tracking JSON backup"
+                      aria-describedby="restore-format-help"
                       onChange={(event) => void handleRestoreBackup(event)}
                       hidden
                     />
                   </div>
-                  <p className="empty-state">
-                    Restoring replaces the current archive only after the backup
-                    passes migration and validation. Invalid or unsupported
-                    files leave your current data unchanged.
+                  <p className="empty-state" id="restore-format-help">
+                    Choose an archive JSON file. It is processed locally.
+                    Invalid files leave your archive unchanged. Use the separate
+                    import controls for TV Time and IMDb exports.
                   </p>
                   {backupStatus && (
                     <p className="empty-state" role="status">
