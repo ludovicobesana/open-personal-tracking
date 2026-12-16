@@ -2146,7 +2146,10 @@ export default function AppShellPage() {
         .slice(0, 5),
     [archive],
   );
-  const timeline = archive ? getHistoryTimeline(archive.history) : [];
+  const timeline = useMemo(
+    () => getHistoryTimeline(archive?.history ?? []),
+    [archive],
+  );
   const historyPageCount = getPageCount(timeline.length, HISTORY_PAGE_SIZE);
   const currentHistoryPage = clampPage(
     historyPage,
