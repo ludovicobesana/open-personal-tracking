@@ -154,3 +154,8 @@ availability catalogs. Review the existing cover permission warning above.
 
 See [regional snapshot readiness](NETFLIX_SNAPSHOT.md). No approved real
 availability snapshot is shipped.
+
+## Shipped provenance register
+
+See [catalog provenance register](CATALOG_PROVENANCE.md) for per-namespace
+counts, timestamps, licence boundaries and outstanding release-review items.
