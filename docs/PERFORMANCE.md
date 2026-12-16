@@ -43,3 +43,19 @@ library search. It uses the same public import flow as a person and a synthetic
 under test.
 
 The checks run offline and do not add accounts, analytics, remote monitoring, or production instrumentation.
+
+## Bounded History rendering
+
+History uses a six-event recent preview and a separately opened paginated
+timeline of 25 entries. Newest events appear first. Native First, Previous,
+Next and Last controls announce page and event range; the full count is
+retained and exports contain every event. The timeline is memoized by
+archive state, avoiding a full sort during pagination.
+
+The browser performance suite restores a typical 1,000-item / 5,000-event
+synthetic archive and verifies the preview, full count, 25-row page bound,
+keyboard navigation to the last page, return to recent view and complete
+export. It enforces proposed two-second budgets for opening History and
+navigating to the last page on CI. These are synthetic acceptance budgets,
+not measured results until CI passes. Pagination avoids the unbounded DOM
+and inaccessible automatic loading of an infinite timeline.
