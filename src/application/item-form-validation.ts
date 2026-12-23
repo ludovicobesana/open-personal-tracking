@@ -3,6 +3,8 @@ export type ItemFormDraft = {
   title: string;
   rating: string;
   category: string;
+  pageTarget?: string;
+  currentPage?: string;
   seasons: Array<{
     id: string;
     title: string;
@@ -24,6 +26,30 @@ export function validateItemForm(
   ) {
     errors.fRating =
       'Enter a number between 0 and 5, or leave the rating blank.';
+  }
+  if (draft.category === 'Book') {
+    const target = draft.pageTarget?.trim()
+      ? Number(draft.pageTarget)
+      : undefined;
+    const current = draft.currentPage?.trim()
+      ? Number(draft.currentPage)
+      : undefined;
+    if (
+      target !== undefined &&
+      (!Number.isSafeInteger(target) || target <= 0)
+    ) {
+      errors.fPageTarget = 'Enter a positive whole number of pages.';
+    }
+    if (
+      current !== undefined &&
+      (target === undefined ||
+        !Number.isSafeInteger(current) ||
+        current < 0 ||
+        current > target)
+    ) {
+      errors.fCurrentPage =
+        'Enter a whole page number between zero and total pages.';
+    }
   }
   if (draft.category === 'Series') {
     for (const season of draft.seasons) {

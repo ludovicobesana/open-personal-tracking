@@ -74,3 +74,36 @@ describe('authoritative archive validation', () => {
     },
   );
 });
+
+describe('book page tracking fields', () => {
+  it('accepts a known target and exact current page', () => {
+    expect(
+      validateItemForm({ ...draft, pageTarget: '688', currentPage: '184' }),
+    ).toEqual({});
+  });
+
+  it.each(['0', '-1', '1.5', 'Infinity', 'NaN'])(
+    'rejects invalid page targets (%j)',
+    (pageTarget) => {
+      expect(
+        validateItemForm({ ...draft, pageTarget }).fPageTarget,
+      ).toBeDefined();
+    },
+  );
+
+  it.each(['-1', '689', '1.5', 'NaN'])(
+    'rejects invalid current pages (%j)',
+    (currentPage) => {
+      expect(
+        validateItemForm({ ...draft, pageTarget: '688', currentPage })
+          .fCurrentPage,
+      ).toBeDefined();
+    },
+  );
+
+  it('requires a target before recording a page', () => {
+    expect(
+      validateItemForm({ ...draft, currentPage: '184' }).fCurrentPage,
+    ).toBeDefined();
+  });
+});
