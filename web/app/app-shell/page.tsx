@@ -5039,7 +5039,8 @@ export default function AppShellPage() {
                 {archive.collections.length > 0 && (
                   <div
                     className="panel-tools"
-                    aria-label="Existing collections"
+                    role="group"
+                    aria-label="Assign to saved shelves"
                   >
                     {archive.collections.map((collection) => {
                       const label = collectionNamesForEditor(archive, [
