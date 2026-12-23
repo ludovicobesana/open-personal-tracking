@@ -8,6 +8,8 @@ The format follows [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/
 
 ### Added
 
+- Added 3,772 offline film records, including 2,770 horror titles, 1,000 other films, Sinister 2, and Wick Is Pain. Existing John Wick franchise entries are searchable together.
+
 - Expanded the local film catalog with 1128 additional titles covering 1998–2025.
 - Expanded the local film catalog with 151 horror films and 136 2026 release-calendar entries.
 - Expanded offline catalogs to over 100 films, series, books and video games
@@ -82,3 +84,4 @@ The format follows [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/
 ### Added
 
 - Bootstrapped the repository, core archive model validation, and the first test coverage.
+

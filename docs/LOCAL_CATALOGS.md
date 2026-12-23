@@ -154,3 +154,36 @@ availability catalogs. Review the existing cover permission warning above.
 
 See [regional snapshot readiness](NETFLIX_SNAPSHOT.md). No approved real
 availability snapshot is shipped.
+
+
+## December 2026 film and horror expansion
+
+The catalog includes 1,000 additional non-horror titles and the complete
+horror selection (2,957 source title/year strings) from
+[Genre2Movies](https://github.com/google-research-datasets/genre2movies/tree/73b8f5047393e73ed91a349df8bd010632cad070),
+published by Google LLC under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Attribution: Google LLC; genre annotations derived from Wikidata and matched
+to MovieLens 20M titles. The adapted data uses title, release year and genre
+labels only. MovieLens aliases and trailing articles are normalized;
+title/year and aliases are matched conservatively against existing entries.
+The source is historical (through 2015), so this is not a census of all
+horror films worldwide. Horror includes the source's horror, comedy horror,
+psychological horror, body horror, gothic horror, Japanese horror, animal
+horror, slasher, splatter and gore labels. 187 source horror entries matched
+existing records (including equivalent source aliases); 2,770 were appended.
+
+The previous seed records, IDs, order and existing metadata are retained.
+Matching records lacking the Horror label receive it with explicit
+genre-specific attribution. The main four John Wick films and Ballerina
+were already present; franchise metadata makes them searchable together.
+The missing Sinister 2 (2015) and Wick Is Pain (2025, documentary) are added
+using factual identifiers from
+[Universal Pictures](https://www.universalpicturesathome.com/movies/sinister-2)
+and [Lionsgate](https://johnwick.movie/). These links establish scope, not
+redistribution rights to artwork or promotional text. No unreleased
+sequels, series, copied descriptions, ratings, or images are added.
+
+The adapted Genre2Movies records and their added genre labels retain the
+CC BY 4.0 license, separate from the project's code license. IMDb search
+links are generated references rather than verified IMDb IDs. The update
+does not require network access at runtime.
