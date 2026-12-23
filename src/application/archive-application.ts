@@ -6,6 +6,7 @@ import {
   parseArchiveSnapshot,
   type ArchiveSnapshot,
   type CreateItemInput,
+  type Collection,
   type HistoryEntry,
   type Item,
   type Progress,
@@ -97,6 +98,80 @@ const syncCollectionReferences = (
 
   return { ...archive, collections: [...existing, ...missing] };
 };
+
+function requireCollection(archive: ArchiveSnapshot, id: string): Collection {
+  const collection = archive.collections.find((entry) => entry.id === id);
+  if (!collection) throw new Error('Collection no longer exists.');
+  return collection;
+}
+
+function validateCollectionName(
+  archive: ArchiveSnapshot,
+  name: string,
+  exceptId?: string,
+): string {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error('Enter a collection name.');
+  if (trimmed.includes(','))
+    throw new Error('Collection names cannot contain commas.');
+  if (
+    archive.collections.some(
+      (entry) =>
+        entry.id !== exceptId &&
+        (entry.name.trim().toLowerCase() === trimmed.toLowerCase() ||
+          entry.id === trimmed),
+    )
+  )
+    throw new Error('A collection with this name already exists.');
+  return trimmed;
+}
+
+/** Resolve the item editor's human-readable names without replacing existing IDs. */
+export function resolveCollectionNames(
+  archive: ArchiveSnapshot,
+  names: string[],
+): string[] {
+  return Array.from(
+    new Set(
+      names.map((name) => {
+        const exactId = archive.collections.find((entry) => entry.id === name);
+        if (exactId) return exactId.id;
+        const matches = archive.collections.filter(
+          (entry) => entry.name.trim().toLowerCase() === name.toLowerCase(),
+        );
+        if (matches.length > 1)
+          throw new Error(
+            'Multiple collections share this name. Select a collection from the Collections screen.',
+          );
+        return matches[0]?.id ?? name;
+      }),
+    ),
+  );
+}
+
+/** Legacy IDs and ambiguous names remain editable without losing references. */
+export function collectionNamesForEditor(
+  archive: ArchiveSnapshot,
+  ids: string[],
+): string[] {
+  return ids.map((id) => {
+    const collection = archive.collections.find((entry) => entry.id === id);
+    if (!collection || collection.name.includes(',')) return id;
+    const matches = archive.collections.filter(
+      (entry) =>
+        entry.name.trim().toLowerCase() ===
+        collection.name.trim().toLowerCase(),
+    );
+    if (
+      matches.length !== 1 ||
+      archive.collections.some(
+        (entry) => entry.id === collection.name && entry.id !== id,
+      )
+    )
+      return id;
+    return collection.name;
+  });
+}
 
 /** Coordinates archive use cases without exposing storage details to the UI. */
 export class ArchiveApplication {
@@ -294,6 +369,111 @@ export class ArchiveApplication {
     );
 
     return this.persist(next);
+  }
+
+  async createCollection(
+    archive: ArchiveSnapshot,
+    name: string,
+    description?: string,
+  ): Promise<ArchiveSnapshot> {
+    const trimmed = validateCollectionName(archive, name);
+    const now = new Date().toISOString();
+    const collection: Collection = {
+      id: crypto.randomUUID(),
+      name: trimmed,
+      description: description?.trim() || undefined,
+      itemIds: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    return this.persist({
+      ...archive,
+      collections: [...archive.collections, collection],
+    });
+  }
+
+  async renameCollection(
+    archive: ArchiveSnapshot,
+    collectionId: string,
+    name: string,
+    description?: string,
+  ): Promise<ArchiveSnapshot> {
+    requireCollection(archive, collectionId);
+    const trimmed = validateCollectionName(archive, name, collectionId);
+    const now = new Date().toISOString();
+    return this.persist({
+      ...archive,
+      collections: archive.collections.map((collection) =>
+        collection.id === collectionId
+          ? {
+              ...collection,
+              name: trimmed,
+              description: description?.trim() || undefined,
+              updatedAt: now,
+            }
+          : collection,
+      ),
+    });
+  }
+
+  async setCollectionMembership(
+    archive: ArchiveSnapshot,
+    collectionId: string,
+    itemId: string,
+    included: boolean,
+  ): Promise<ArchiveSnapshot> {
+    requireCollection(archive, collectionId);
+    const item = archive.items.find((candidate) => candidate.id === itemId);
+    if (!item) throw new Error('Item no longer exists.');
+    const now = new Date().toISOString();
+    const updated = {
+      ...item,
+      collections: included
+        ? Array.from(new Set([...item.collections, collectionId]))
+        : item.collections.filter((id) => id !== collectionId),
+      updatedAt: now,
+    };
+    // Update only the selected relationship in one validated persistence operation.
+    return this.persist({
+      ...archive,
+      items: archive.items.map((candidate) =>
+        candidate.id === itemId ? updated : candidate,
+      ),
+      collections: archive.collections.map((collection) =>
+        collection.id === collectionId
+          ? {
+              ...collection,
+              itemIds: included
+                ? Array.from(new Set([...collection.itemIds, itemId]))
+                : collection.itemIds.filter((id) => id !== itemId),
+              updatedAt: now,
+            }
+          : collection,
+      ),
+    });
+  }
+
+  async deleteCollection(
+    archive: ArchiveSnapshot,
+    collectionId: string,
+  ): Promise<ArchiveSnapshot> {
+    requireCollection(archive, collectionId);
+    const now = new Date().toISOString();
+    return this.persist({
+      ...archive,
+      collections: archive.collections.filter(
+        (collection) => collection.id !== collectionId,
+      ),
+      items: archive.items.map((item) =>
+        item.collections.includes(collectionId)
+          ? {
+              ...item,
+              collections: item.collections.filter((id) => id !== collectionId),
+              updatedAt: now,
+            }
+          : item,
+      ),
+    });
   }
 
   async updatePreferences(

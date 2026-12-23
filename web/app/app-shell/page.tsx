@@ -23,7 +23,12 @@ import {
   createLocalArchiveApplication,
   loadLocalArchive,
 } from '../../../src/application/local-archive-application';
-import type { ArchiveApplication } from '../../../src/application/archive-application';
+import {
+  type ArchiveApplication,
+  collectionNamesForEditor,
+  resolveCollectionNames,
+} from '../../../src/application/archive-application';
+import { CollectionsPanel } from './collections-panel';
 import {
   type ArchiveSnapshot,
   type HistoryEntry,
@@ -1650,7 +1655,13 @@ export default function AppShellPage() {
       rating: selectedItem.rating?.toString() ?? '',
       notes: selectedDomainItem?.notes.join('\n') ?? '',
       tags: selectedItem.tags.join(', '),
-      collections: selectedDomainItem?.collections.join(', ') ?? '',
+      collections:
+        archive && selectedDomainItem
+          ? collectionNamesForEditor(
+              archive,
+              selectedDomainItem.collections,
+            ).join(', ')
+          : '',
       seasons,
     });
     resetDrawerFeedback();
@@ -2328,7 +2339,10 @@ export default function AppShellPage() {
               .map((note) => note.trim())
               .filter(Boolean),
             tags: listFromInput(newItem.tags),
-            collections: listFromInput(newItem.collections),
+            collections: resolveCollectionNames(
+              archive,
+              listFromInput(newItem.collections),
+            ),
             subunits,
             attributes: {
               ...selectedDomainItem?.attributes,
@@ -2352,7 +2366,10 @@ export default function AppShellPage() {
               .map((note) => note.trim())
               .filter(Boolean),
             tags: listFromInput(newItem.tags),
-            collections: listFromInput(newItem.collections),
+            collections: resolveCollectionNames(
+              archive,
+              listFromInput(newItem.collections),
+            ),
             subunits,
             attributes: {
               ...providerReview?.input.attributes,
@@ -3298,51 +3315,19 @@ export default function AppShellPage() {
                   <InsightsDashboard insights={insights} />
                 </>
               )}
-              {activeNav === 'collections' && (
-                <>
-                  <div className="screen-hero">
-                    <div>
-                      <span className="eyebrow">Collections</span>
-                      <h2>Curated shelves</h2>
-                      <p>
-                        Organize your tracked items by mood, format, and
-                        purpose.
-                      </p>
-                    </div>
-                    <button className="primary-btn" type="button">
-                      New collection
-                    </button>
-                  </div>
-                  <div className="screen-grid">
-                    <div className="summary-card">
-                      <span className="eyebrow">Total</span>
-                      <strong>{archive.collections.length}</strong>
-                      <span>Saved in your local archive</span>
-                    </div>
-                    <div className="summary-card">
-                      <span className="eyebrow">Featured</span>
-                      <strong>
-                        {
-                          archive.collections.filter(
-                            (collection) => collection.itemIds.length > 0,
-                          ).length
-                        }
-                      </strong>
-                      <span>Containing tracked items</span>
-                    </div>
-                    <div className="summary-card">
-                      <span className="eyebrow">Ready</span>
-                      <strong>
-                        {archive.collections.reduce(
-                          (total, collection) =>
-                            total + collection.itemIds.length,
-                          0,
-                        )}
-                      </strong>
-                      <span>Item references in total</span>
-                    </div>
-                  </div>
-                </>
+              {activeNav === 'collections' && application.current && (
+                <CollectionsPanel
+                  archive={archive}
+                  application={application.current}
+                  onArchiveChange={setArchive}
+                  onOpenItem={(id) => {
+                    setActiveNav('library');
+                    setActiveCategory('all');
+                    updateLibraryQuery('');
+                    setSelectedId(id);
+                    setDetailView('expanded');
+                  }}
+                />
               )}
 
               {activeNav === 'discover' && (
@@ -5051,6 +5036,49 @@ export default function AppShellPage() {
                   }
                   placeholder="e.g. favourites, read later"
                 />
+                {archive.collections.length > 0 && (
+                  <div
+                    className="panel-tools"
+                    role="group"
+                    aria-label="Assign to saved shelves"
+                  >
+                    {archive.collections.map((collection) => {
+                      const label = collectionNamesForEditor(archive, [
+                        collection.id,
+                      ])[0];
+                      const names = listFromInput(newItem.collections);
+                      const selected = names.some(
+                        (name) =>
+                          name === collection.id ||
+                          name.toLowerCase() === label.toLowerCase(),
+                      );
+                      return (
+                        <button
+                          key={collection.id}
+                          type="button"
+                          className="filter-chip"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            setNewItem((state) => ({
+                              ...state,
+                              collections: (selected
+                                ? names.filter(
+                                    (name) =>
+                                      name !== collection.id &&
+                                      name.toLowerCase() !==
+                                        label.toLowerCase(),
+                                  )
+                                : [...names, label]
+                              ).join(', '),
+                            }));
+                          }}
+                        >
+                          {collection.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div>
