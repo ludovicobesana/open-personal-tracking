@@ -130,6 +130,8 @@ type ItemForm = {
   notes: string;
   tags: string;
   collections: string;
+  pageTarget: string;
+  currentPage: string;
   seasons: SeriesDraftSeason[];
 };
 type ProviderSearchState =
@@ -1224,6 +1226,8 @@ const emptyItemForm = (): ItemForm => ({
   notes: '',
   tags: '',
   collections: '',
+  pageTarget: '',
+  currentPage: '',
   seasons: [],
 });
 const draftId = (): string => crypto.randomUUID();
@@ -1651,6 +1655,15 @@ export default function AppShellPage() {
       notes: selectedDomainItem?.notes.join('\n') ?? '',
       tags: selectedItem.tags.join(', '),
       collections: selectedDomainItem?.collections.join(', ') ?? '',
+      pageTarget:
+        selectedDomainItem?.progress.unit === 'pages'
+          ? (selectedDomainItem.progress.target?.toString() ?? '')
+          : '',
+      currentPage:
+        selectedDomainItem?.progress.unit === 'pages' &&
+        selectedDomainItem.progress.target
+          ? selectedDomainItem.progress.current.toString()
+          : '',
       seasons,
     });
     resetDrawerFeedback();
@@ -2311,6 +2324,18 @@ export default function AppShellPage() {
       return;
     }
     const rating = newItem.rating.trim() ? Number(newItem.rating) : undefined;
+    const pageProgress =
+      newItem.category === 'Book' && newItem.pageTarget.trim()
+        ? {
+            current: newItem.currentPage.trim()
+              ? Number(newItem.currentPage)
+              : newItem.status === 'completed'
+                ? Number(newItem.pageTarget)
+                : 0,
+            target: Number(newItem.pageTarget),
+            unit: 'pages',
+          }
+        : undefined;
     const subunits =
       newItem.category === 'Series' ? seriesSubunits(newItem.seasons) : [];
 
@@ -2321,6 +2346,7 @@ export default function AppShellPage() {
             category: newItem.category,
             type: newItem.category.toLowerCase(),
             status: toArchiveStatus(newItem.status),
+            ...(pageProgress ? { progress: pageProgress } : {}),
             description: newItem.description.trim() || undefined,
             rating,
             notes: newItem.notes
@@ -2340,7 +2366,7 @@ export default function AppShellPage() {
             category: newItem.category,
             type: providerReview?.input.type ?? newItem.category.toLowerCase(),
             status: toArchiveStatus(newItem.status),
-            progress: {
+            progress: pageProgress ?? {
               current: newItem.status === 'completed' ? 100 : 0,
               target: 100,
               unit: 'percent',
@@ -4961,6 +4987,51 @@ export default function AppShellPage() {
                 </select>
               </div>
 
+              {newItem.category === 'Book' && (
+                <>
+                  <div>
+                    <label className="field-label" htmlFor="fPageTarget">
+                      Total pages
+                    </label>
+                    <input
+                      className="field-control"
+                      id="fPageTarget"
+                      type="text"
+                      inputMode="numeric"
+                      {...fieldErrorProps('fPageTarget')}
+                      value={newItem.pageTarget}
+                      onChange={(event) =>
+                        setNewItem((state) => ({
+                          ...state,
+                          pageTarget: event.target.value,
+                        }))
+                      }
+                    />
+                    {fieldError('fPageTarget')}
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="fCurrentPage">
+                      Current page
+                    </label>
+                    <input
+                      className="field-control"
+                      id="fCurrentPage"
+                      type="text"
+                      inputMode="numeric"
+                      {...fieldErrorProps('fCurrentPage')}
+                      value={newItem.currentPage}
+                      onChange={(event) =>
+                        setNewItem((state) => ({
+                          ...state,
+                          currentPage: event.target.value,
+                        }))
+                      }
+                    />
+                    {fieldError('fCurrentPage')}
+                  </div>
+                </>
+              )}
+
               <div>
                 <label className="field-label" htmlFor="fDescription">
                   Description
@@ -5079,6 +5150,7 @@ export default function AppShellPage() {
                       key={status}
                       type="button"
                       className={`filter-chip ${newItem.status === status ? 'is-selected' : ''}`}
+                      aria-pressed={newItem.status === status}
                       onClick={() =>
                         setNewItem((state) => ({ ...state, status }))
                       }

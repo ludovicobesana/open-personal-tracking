@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { downloadArchive } from './helpers/archive.js';
 
@@ -661,4 +662,81 @@ test('opens and restores local data while offline after its first visit', async 
       await page.context().setOffline(false);
     }
   }
+});
+
+test('recovers the exact Dune MVP book scenario after reopening and restoring', async ({
+  page,
+}, testInfo) => {
+  await page.getByRole('button', { name: 'New item' }).click();
+  const drawer = page.getByRole('dialog', { name: 'New item' });
+  await drawer.getByLabel('Title').fill('Dune');
+  await drawer.getByLabel('Category').selectOption('Book');
+  await drawer.getByRole('button', { name: 'In progress' }).click();
+  await drawer.getByLabel('Total pages').fill('688');
+  await drawer.getByLabel('Current page').fill('184');
+  await drawer.getByLabel('Rating').fill('4.5');
+  await drawer.getByLabel('Private notes').fill('Read before the film');
+  await drawer.getByLabel('Collections').fill('science fiction');
+  await drawer.getByRole('button', { name: 'Save item' }).click();
+  await expect(itemInList(page, 'Dune')).toBeVisible();
+
+  await page.reload();
+  await openItemDetail(page, 'Dune');
+  await page.getByRole('button', { name: 'Open page' }).click();
+  await expect(page.getByLabel('Adjust current page')).toHaveValue('184');
+  await page.keyboard.press('Escape');
+  const download = await downloadArchive(page);
+  const backupPath = testInfo.outputPath('dune-backup.json');
+  await download.saveAs(backupPath);
+  const backup = JSON.parse(await readFile(backupPath, 'utf8'));
+  expect(backup.items).toHaveLength(1);
+  expect(backup.items[0]).toMatchObject({
+    title: 'Dune',
+    category: 'Book',
+    status: 'in_progress',
+    progress: { current: 184, target: 688, unit: 'pages' },
+    rating: 4.5,
+    notes: ['Read before the film'],
+    collections: ['science fiction'],
+  });
+  expect(backup.collections).toEqual([
+    expect.objectContaining({
+      name: 'science fiction',
+      itemIds: [backup.items[0].id],
+    }),
+  ]);
+
+  await clearArchive(page);
+  await page.reload();
+  await expect(page.getByText('Nothing tracked yet')).toBeVisible();
+  await openManagePage(page, 'Import');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page
+    .getByLabel('Select an Open Personal Tracking JSON backup')
+    .setInputFiles(backupPath);
+  await expect(page.getByRole('status')).toContainText('Restored 1 item');
+  await page
+    .getByRole('navigation', { name: 'Primary navigation' })
+    .getByRole('button', { name: /^Library/ })
+    .first()
+    .click();
+  await openItemDetail(page, 'Dune');
+  await page.getByRole('button', { name: 'Open page' }).click();
+  await expect(page.getByLabel('Adjust current page')).toHaveValue('184');
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('complementary', { name: 'Selected item details' })
+    .getByRole('button', { name: 'Edit' })
+    .click();
+  await expect(drawer.getByLabel('Category')).toHaveValue('Book');
+  await expect(drawer.getByLabel('Total pages')).toHaveValue('688');
+  await expect(drawer.getByLabel('Current page')).toHaveValue('184');
+  await expect(drawer.getByLabel('Rating')).toHaveValue('4.5');
+  await expect(drawer.getByLabel('Private notes')).toHaveValue(
+    'Read before the film',
+  );
+  await expect(drawer.getByLabel('Collections')).toHaveValue('science fiction');
+  await expect(
+    drawer.getByRole('button', { name: 'In progress' }),
+  ).toHaveAttribute('aria-pressed', 'true');
 });
