@@ -133,3 +133,30 @@ test('mobile search offers a labelled action and query-specific empty results', 
     page.getByRole('heading', { name: 'Nothing tracked yet' }),
   ).toBeVisible();
 });
+
+test('first-run empty library offers a keyboard-operable local add action', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const empty = page.getByRole('region', { name: 'Nothing tracked yet' });
+  await expect(empty).toBeVisible();
+  const add = empty.getByRole('button', { name: 'Add your first item' });
+  await add.focus();
+  await expect(add).toBeFocused();
+  await add.press('Enter');
+  const drawer = page.getByRole('dialog', { name: 'New item' });
+  await drawer.getByLabel('Title').fill('First local book');
+  await drawer.getByRole('button', { name: 'Save item' }).click();
+  await expect(page.getByLabel('Item list')).toContainText('First local book');
+  await expect(empty).toHaveCount(0);
+  const search = page.getByRole('search', { name: 'Library search' });
+  const input = search.getByRole('searchbox');
+  await input.fill('Unmatched title');
+  await input.press('Enter');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'No items match' }),
+  ).toContainText('Unmatched title');
+  await expect(empty).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear search and filters' }).click();
+  await expect(page.getByLabel('Item list')).toContainText('First local book');
+});
