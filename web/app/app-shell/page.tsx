@@ -23,7 +23,10 @@ import {
   createLocalArchiveApplication,
   loadLocalArchive,
 } from '../../../src/application/local-archive-application';
-import type { ArchiveApplication } from '../../../src/application/archive-application';
+import {
+  canCompleteItem,
+  type ArchiveApplication,
+} from '../../../src/application/archive-application';
 import {
   type ArchiveSnapshot,
   type HistoryEntry,
@@ -1580,6 +1583,8 @@ export default function AppShellPage() {
   const selectedDomainItem =
     archive?.items.find((item) => item.id === selectedId) ?? null;
   const hasSelectedItem = selectedDomainItem !== null;
+  const canCompleteSelected =
+    selectedDomainItem !== null && canCompleteItem(selectedDomainItem);
   const selectedSeasons =
     selectedItem.category === 'Series' ? (selectedItem.seasons ?? []) : [];
   const selectedEpisodes = selectedSeasons.flatMap((season) =>
@@ -1840,6 +1845,22 @@ export default function AppShellPage() {
     } catch (error) {
       setOperationError(
         error instanceof Error ? error.message : 'Could not delete your item',
+      );
+    }
+  };
+
+  const handleCompleteSelected = async () => {
+    if (!archive || !application.current || !selectedDomainItem) return;
+    if (!canCompleteItem(selectedDomainItem)) return;
+    if (!window.confirm('Mark as complete and finish progress?')) return;
+    try {
+      setArchive(
+        await application.current.completeItem(archive, selectedDomainItem.id),
+      );
+      setOperationError(null);
+    } catch (error) {
+      setOperationError(
+        error instanceof Error ? error.message : 'Could not complete your item',
       );
     }
   };
@@ -3037,6 +3058,15 @@ export default function AppShellPage() {
                 <div className="detail-header">
                   <strong>Details</strong>
                   <div className="detail-actions">
+                    {canCompleteSelected && (
+                      <button
+                        type="button"
+                        className="mini-btn"
+                        onClick={() => void handleCompleteSelected()}
+                      >
+                        Mark as complete
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="mini-btn"
@@ -4307,6 +4337,15 @@ export default function AppShellPage() {
                 <p>Item details</p>
               </div>
               <div className="detail-actions">
+                {canCompleteSelected && (
+                  <button
+                    type="button"
+                    className="mini-btn"
+                    onClick={() => void handleCompleteSelected()}
+                  >
+                    Mark as complete
+                  </button>
+                )}
                 <button
                   type="button"
                   className="mini-btn"

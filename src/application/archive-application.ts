@@ -98,6 +98,18 @@ const syncCollectionReferences = (
   return { ...archive, collections: [...existing, ...missing] };
 };
 
+/** Only manually tracked active items with a known target can be completed. */
+export function canCompleteItem(item: Item): boolean {
+  const target = item.progress.target;
+  return (
+    item.status === 'in_progress' &&
+    item.subunits.length === 0 &&
+    target !== undefined &&
+    target > 0 &&
+    item.progress.current <= target
+  );
+}
+
 /** Coordinates archive use cases without exposing storage details to the UI. */
 export class ArchiveApplication {
   constructor(private readonly persistence: ArchivePersistence) {}
@@ -179,6 +191,20 @@ export class ArchiveApplication {
     );
 
     return this.persist(next);
+  }
+
+  async completeItem(
+    archive: ArchiveSnapshot,
+    itemId: string,
+  ): Promise<ArchiveSnapshot> {
+    const item = archive.items.find((entry) => entry.id === itemId);
+    if (!item || !canCompleteItem(item) || item.progress.target === undefined) {
+      throw new Error('This item cannot be completed automatically');
+    }
+    return this.updateItem(archive, itemId, {
+      status: 'completed',
+      progress: { ...item.progress, current: item.progress.target },
+    });
   }
 
   async updateProgress(

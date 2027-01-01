@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ArchiveApplication } from '../src/application/archive-application.js';
+import {
+  ArchiveApplication,
+  canCompleteItem,
+} from '../src/application/archive-application.js';
 import { loadLocalArchive } from '../src/application/local-archive-application.js';
 import {
   createEmptyArchive,
@@ -261,5 +264,49 @@ describe('archive application', () => {
       'Storage is unavailable',
     );
     expect(await application.load()).toEqual(current);
+  });
+});
+
+describe('mark as complete', () => {
+  it('updates status, progress and history in one persisted operation', async () => {
+    const application = new ArchiveApplication(new MemoryArchivePersistence());
+    const archive = await application.createItem(await application.load(), {
+      id: 'book',
+      title: 'Book',
+      category: 'Book',
+      status: 'in_progress',
+      progress: { current: 184, target: 688, unit: 'pages' },
+      rating: 4,
+      notes: ['Keep this'],
+      collections: ['reading'],
+    });
+    expect(canCompleteItem(archive.items[0])).toBe(true);
+    const completed = await application.completeItem(archive, 'book');
+    expect(completed.items[0]).toMatchObject({
+      status: 'completed',
+      progress: { current: 688, target: 688, unit: 'pages' },
+      rating: 4,
+      notes: ['Keep this'],
+      collections: ['reading'],
+    });
+    expect(completed.history.at(-1)?.action).toBe('completed');
+    expect(await application.load()).toEqual(completed);
+    expect(canCompleteItem(completed.items[0])).toBe(false);
+  });
+
+  it('does not invent a target or modify an ineligible item', async () => {
+    const application = new ArchiveApplication(new MemoryArchivePersistence());
+    const archive = await application.createItem(await application.load(), {
+      id: 'unknown',
+      title: 'Unknown length',
+      category: 'Book',
+      status: 'in_progress',
+      progress: { current: 10, unit: 'pages' },
+    });
+    expect(canCompleteItem(archive.items[0])).toBe(false);
+    await expect(application.completeItem(archive, 'unknown')).rejects.toThrow(
+      'This item cannot be completed automatically',
+    );
+    expect(await application.load()).toEqual(archive);
   });
 });
