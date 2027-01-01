@@ -142,6 +142,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000), then navigate to `/app-shell` to use the current application preview. For a production check, run `npm run build` from the `web` directory.
 
+### Docker self-hosting
+
+Build and run the production web app with the [self-hosting guide](docs/SELF_HOSTING.md). Personal archives remain in the browser.
+
 ## Get involved
 
 Every week, the community reviews open issues together on Discord, 13:00-14:00.
